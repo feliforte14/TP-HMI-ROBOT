@@ -10,11 +10,11 @@ import uuid
 ROUTE = ["Base", "Recepción", "Pasillo A", "Pasillo B", "Portón de carga"]
 
 
-def _ticks_por_control() -> int:
-    """Ticks de 1 s por control. 5 por defecto (documentado); la demo de video puede subirlo."""
-    valor = int(os.environ.get("RONDAGO_TICKS_POR_CONTROL", "5"))
+def _ticks(variable: str, por_defecto: int) -> int:
+    """Ticks de 1 s. Los valores por defecto son los documentados; la demo de video puede subirlos."""
+    valor = int(os.environ.get(variable, str(por_defecto)))
     if not 1 <= valor <= 60:
-        raise ValueError("RONDAGO_TICKS_POR_CONTROL debe estar entre 1 y 60")
+        raise ValueError(f"{variable} debe estar entre 1 y 60")
     return valor
 ACTIONS = {"START", "PAUSE", "RESUME", "CANCEL", "RETURN", "STOP", "ACK", "RESOLVE", "ANNOUNCE", "HOLD",
            "DEMO_PRESENCE", "DEMO_OBSTACLE", "DEMO_ACCESS", "DEMO_CLOSE_ACCESS", "DEMO_NOISE", "DEMO_QUIET", "DEMO_LOW_BATTERY", "DEMO_RECHARGE"}
@@ -23,7 +23,9 @@ ACTIONS = {"START", "PAUSE", "RESUME", "CANCEL", "RETURN", "STOP", "ACK", "RESOL
 class Engine:
     def __init__(self, database=":memory:", clock=time.time):
         self.clock = clock
-        self.ticks_por_control = _ticks_por_control()
+        self.ticks_por_control = _ticks("RONDAGO_TICKS_POR_CONTROL", 5)
+        # Volver a base tarda lo que tarde el robot en caminar; la demo de video puede darle mas tiempo.
+        self.ticks_regreso = _ticks("RONDAGO_TICKS_REGRESO", self.ticks_por_control)
         self.lock = threading.RLock()
         self.db = sqlite3.connect(database, check_same_thread=False)
         self.db.execute("CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
@@ -208,7 +210,8 @@ class Engine:
                 d["noiseLowSince"] = None
             if d["status"] in ("PATROLLING", "RETURNING"):
                 d["step"] += 1
-                if d["step"] >= self.ticks_por_control:
+                limite = self.ticks_regreso if d["status"] == "RETURNING" else self.ticks_por_control
+                if d["step"] >= limite:
                     d["step"] = 0
                     if d["status"] == "RETURNING" or d["verified"] == 4:
                         d["sector"] = "Base"

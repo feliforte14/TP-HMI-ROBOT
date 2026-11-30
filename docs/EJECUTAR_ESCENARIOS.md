@@ -10,7 +10,7 @@ MuJoCo** muestra al Go2 siguiendo ese estado.
 > | Escenario | Estado |
 > |---|---|
 > | 1. Misión normal | Validado: prueba de la app (Compose) en emulador Android 15 (API 35), con el gateway y el visor corriendo en simultáneo. |
-> | 2. Batería baja | Pendiente de validación. Pasos preliminares. |
+> | 2. Batería baja | Validado: prueba de la app (Compose) en emulador Android 15 (API 35), con el gateway y el visor corriendo en simultáneo. |
 > | 3. Desconexión | Pendiente. Requiere un modo de falla en el gateway (ver *Limitaciones*). |
 > | 4. Incidente | Pendiente de validación. Pasos preliminares. |
 > | 5. Escenario propio | Pendiente de validación. Pasos preliminares. |
@@ -63,8 +63,13 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 .\gradlew.bat :app:connectedDebugAndroidTest --no-configuration-cache `
   "-Pandroid.testInstrumentationRunnerArguments.class=ar.edu.uade.rondago.GatewayEscenario1Test" `
   "-Pandroid.testInstrumentationRunnerArguments.rondagoToken=rondago-lab-token-2026" `
-  "-Pandroid.testInstrumentationRunnerArguments.rondagoUrl=http://10.0.2.2:8080/"
+  "-Pandroid.testInstrumentationRunnerArguments.rondagoUrl=http://10.0.2.2:8080/" `
+  "-Pandroid.testInstrumentationRunnerArguments.rondagoPausaMs=2500"
 ```
+
+- `rondagoPausaMs` agrega una pausa (en milisegundos) después de cada acción de
+  la app. Con 2500 se puede seguir cada paso en el emulador al ritmo del speech;
+  para correr más rápido, bajarlo o ponerlo en 0.
 
 - `10.0.2.2` es el host Windows visto desde el emulador. Si el gateway usa otro
   puerto, cambiar la URL.
