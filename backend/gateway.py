@@ -23,6 +23,9 @@ class Gateway:
         self.session = None
         self.dispatch = None
         self.transport = "ROS 2 / DDS"
+        # Falla simulada (demo): acciones cuya PRIMERA respuesta HTTP se pierde, aunque el controlador las ejecuto.
+        self.perder_respuesta = []
+        self.on_respuesta_perdida = lambda packet: None
         self.db = sqlite3.connect(database, check_same_thread=False)
         self.db.execute("CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, body TEXT NOT NULL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS events(cursor INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE, body TEXT NOT NULL)")
@@ -131,6 +134,12 @@ class Gateway:
             except Exception:
                 result.update(status="UNKNOWN", reason="Fallo de transporte; consultar el mismo ID")
                 self.put_command(result)
+                return result
+            if packet["action"] in self.perder_respuesta:
+                # Falla simulada: el controlador ya recibio la orden, pero la respuesta HTTP no llega.
+                self.perder_respuesta.remove(packet["action"])
+                self.on_respuesta_perdida(packet)
+                raise ConnectionResetError("falla simulada: respuesta perdida")
             return result
 
 
@@ -190,6 +199,8 @@ def handler_for(gateway, token):
                     self.respond(202, gateway.submit(body))
                 else:
                     self.respond(404, {"error": "Ruta inexistente"})
+            except ConnectionResetError:
+                self.close_connection = True  # falla simulada: cerrar sin responder
             except (ValueError, TypeError) as exc:
                 self.respond(400, {"error": str(exc)})
     return Handler
@@ -213,6 +224,11 @@ def main():
         engine = Engine(args.database + ".engine")
         packets = queue.Queue()
         g.dispatch = packets.put
+        g.perder_respuesta = [a.strip() for a in os.environ.get("RONDAGO_PERDER_RESPUESTA", "").split(",") if a.strip()]
+        def avisar_perdida(packet):
+            with engine.lock:
+                engine.event("GATEWAY", f"Falla simulada: se perdió la respuesta de {packet['action']} (orden {packet['id'][:8]}). Conciliar con el mismo ID; no reenviar.")
+        g.on_respuesta_perdida = avisar_perdida
         def run():
             while not stop.wait(0.25):
                 while not packets.empty():

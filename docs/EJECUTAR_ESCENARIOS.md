@@ -11,7 +11,7 @@ MuJoCo** muestra al Go2 siguiendo ese estado.
 > |---|---|
 > | 1. Misión normal | Validado: prueba de la app (Compose) en emulador Android 15 (API 35), con el gateway y el visor corriendo en simultáneo. |
 > | 2. Batería baja | Validado: prueba de la app (Compose) en emulador Android 15 (API 35), con el gateway y el visor corriendo en simultáneo. |
-> | 3. Desconexión | Pendiente. Requiere un modo de falla en el gateway (ver *Limitaciones*). |
+> | 3. Desconexión | Validado: prueba de la app (Compose) con falla simulada en el gateway (`RONDAGO_PERDER_RESPUESTA=PAUSE`), con el gateway y el visor corriendo en simultáneo. |
 > | 4. Incidente | Pendiente de validación. Pasos preliminares. |
 > | 5. Escenario propio | Pendiente de validación. Pasos preliminares. |
 
@@ -90,10 +90,32 @@ prueba debe pulsar en la app:
 | 4. Incidente | Iniciar ronda → *Inyectar obstáculo* → Reconocer → Resolver con motivo → Reanudar | Aparece la caja, el robot frena, retoma al resolver |
 | 5. Escenario propio | Iniciar ronda → *Inyectar presencia* → Emitir aviso → Mantener posición → Resolver → Reanudar → *Abrir portón* → *Elevar ruido* → *Cerrar portón* → Resolver → *Reducir ruido* | Se detiene por la persona; el portón cambia de color; el ruido se muestra |
 
-El escenario 3 no puede reproducirse por completo desde la interfaz: la app
-bloquea las órdenes cuando corta el enlace, pero el gateway no descarta
-respuestas. La orden "sin respuesta" con conciliación por ID requiere un modo
-de falla en el gateway, que todavía no existe.
+El escenario 3 necesita una falla simulada en el gateway: la orden llega al
+controlador y se ejecuta, pero su primera respuesta HTTP se pierde. Para
+reproducirlo, levantar el gateway con la variable `RONDAGO_PERDER_RESPUESTA`
+(acciones separadas por coma; cada una pierde solo su primera respuesta):
+
+```powershell
+$env:RONDAGO_PERDER_RESPUESTA = "PAUSE"
+py -3 -m backend.gateway --demo --port 8087 --database gateway87.sqlite3
+```
+
+Con esa configuración, la prueba del escenario 3 usa el puerto 8087:
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest --no-configuration-cache `
+  "-Pandroid.testInstrumentationRunnerArguments.class=ar.edu.uade.rondago.GatewayEscenario3Test" `
+  "-Pandroid.testInstrumentationRunnerArguments.rondagoToken=rondago-lab-token-2026" `
+  "-Pandroid.testInstrumentationRunnerArguments.rondagoUrl=http://10.0.2.2:8087/" `
+  "-Pandroid.testInstrumentationRunnerArguments.rondagoPausaMs=2500"
+```
+
+La app pausa la ronda, corta el enlace y ve la orden como **Sin respuesta ·
+conciliando**, con las órdenes bloqueadas. Al restablecer el enlace consulta el
+mismo ID y obtiene **Ejecutada**, sin reenviar la orden. El gateway registra la
+falla como alerta "Falla del gateway", que se reconoce y se resuelve con motivo.
+En el visor, el robot se detiene en Recepción mientras dura el corte y reanuda
+al restablecerse el enlace.
 
 ## Limitaciones
 
