@@ -99,7 +99,7 @@ class GatewayEscenario3Test {
             compose.onAllNodesWithText("Motivo de resolución").fetchSemanticsNodes().isNotEmpty()
         }
         Thread.sleep(2000)
-        compose.onNode(hasSetTextAction()).performTextInput("Orden conciliada con el mismo ID")
+        compose.escribirLento("Orden conciliada con el mismo ID")
         Thread.sleep(pausaMs)
         compose.onNodeWithText("Confirmar").performClick()
         compose.waitUntil(15000) {
@@ -114,6 +114,11 @@ class GatewayEscenario3Test {
         compose.onNodeWithText("Reanudar").performClick()
         compose.waitUntil(20000) {
             compose.onAllNodesWithText("En ronda").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // 8. Dejar la app abierta hasta que termine el recorrido (controles restantes y vuelta a base).
+        compose.waitUntil(150000) {
+            compose.onAllNodesWithText("Finalizada").fetchSemanticsNodes().isNotEmpty()
         }
         Thread.sleep(pausaMs)
     }

@@ -112,7 +112,7 @@ class GatewayEscenario2Test {
         }
         // Pausa de 2 s con el dialogo de motivo abierto y antes de escribir: tiempo para comentar.
         Thread.sleep(2000)
-        compose.onNode(hasSetTextAction()).performTextInput("Recargada en base; ronda lista")
+        compose.escribirLento("Recargada en base; ronda lista")
         Thread.sleep(pausaMs)
         compose.onNodeWithText("Confirmar").performClick()
         compose.waitUntil(15000) {
