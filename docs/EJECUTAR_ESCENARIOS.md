@@ -13,7 +13,7 @@ MuJoCo** muestra al Go2 siguiendo ese estado.
 > | 2. Batería baja | Validado: prueba de la app (Compose) en emulador Android 15 (API 35), con el gateway y el visor corriendo en simultáneo. |
 > | 3. Desconexión | Validado: prueba de la app (Compose) con falla simulada en el gateway (`RONDAGO_PERDER_RESPUESTA=PAUSE`), con el gateway y el visor corriendo en simultáneo. |
 > | 4. Incidente | Validado: prueba de la app (Compose) contra el gateway --demo, con el gateway y el visor corriendo en simultáneo. |
-> | 5. Escenario propio | Pendiente de validación. Pasos preliminares. |
+> | 5. Escenario propio | Validado: prueba de la app (Compose) contra el gateway --demo, con el gateway y el visor corriendo en simultáneo. |
 
 ## Qué necesita
 
